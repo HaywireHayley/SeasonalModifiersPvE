@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.6.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>SeasonalModifiersPvE.Server</AssemblyName>
+    <RootNamespace>SeasonalModifiersPvE</RootNamespace>
+    <SptPath Condition="'$(SptPath)' == ''">$(MSBuildThisFileDirectory)..\..</SptPath>
+  </PropertyGroup>
+  <Import Project="..\Common.props" />
+  <ItemGroup>
+    <Reference Include="SPTarkov.Server.Core;SPTarkov.Common;SPTarkov.DI;SPTarkov.Reflection;SemanticVersioning;0Harmony">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <PropertyGroup>
+    <AssemblySearchPaths>$(SptPath)\SPT_Runtime;$(AssemblySearchPaths)</AssemblySearchPaths>
+  </PropertyGroup>
+</Project>
