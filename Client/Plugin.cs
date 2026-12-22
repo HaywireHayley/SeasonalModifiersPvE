@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using EFT;
@@ -20,7 +21,7 @@ namespace SeasonalModifiersPvE.Client;
 
 /// Tarkov only offers the seasonal modifier picker, and only submits its picks, in seasonal mode.
 /// These patches lift both checks so PvE characters get it too.
-[BepInPlugin(Guid, "HaywireHayley-SeasonalModifiersPvE", "0.6.0")]
+[BepInPlugin(Guid, "HaywireHayley-SeasonalModifiersPvE", "0.7.0")]
 public class Plugin : BasePlugin
 {
     private const string Guid = "com.haywirehayley.seasonalmodifierspve";
@@ -29,11 +30,14 @@ public class Plugin : BasePlugin
     public override void Load()
     {
         Logger = Log;
+        PointRules.Load(Config);
         var harmony = new Harmony(Guid);
         harmony.PatchAll(typeof(RememberPicksPatch));
         harmony.PatchAll(typeof(SubmitPicksPatch));
         harmony.PatchAll(typeof(CommonPagePatch));
         harmony.PatchAll(typeof(CommonRowPatch));
+        harmony.PatchAll(typeof(PointBalancePatch));
+        harmony.PatchAll(typeof(PointLabelPatch));
         if (ShowPickerPatch.Apply(NativeLibrary.Load("GameAssembly")))
         {
             Log.LogInfo("Modifier picker enabled for PvE character creation");
@@ -278,5 +282,89 @@ public static class CommonRowPatch
     {
         var existing = target.GetComponent<T>();
         return existing != null ? existing : target.AddComponent<T>();
+    }
+}
+
+/// The player's settings for the picker's point system. Both are off by default, as in the real season.
+public static class PointRules
+{
+    private static ConfigEntry<bool> noPointCosts = null!;
+    private static ConfigEntry<int> extraPoints = null!;
+
+    public static void Load(ConfigFile config)
+    {
+        noPointCosts = config.Bind(
+            "Points",
+            "NoPointCosts",
+            false,
+            "Positive modifiers cost no points, so you can pick as many as you like."
+        );
+        extraPoints = config.Bind(
+            "Points",
+            "ExtraPoints",
+            0,
+            new ConfigDescription(
+                "Points you start with, on top of those from negative modifiers.",
+                new AcceptableValueRange<int>(0, 200)
+            )
+        );
+    }
+
+    public static bool ChangesBalance => noPointCosts.Value || extraPoints.Value > 0;
+
+    /// Positive modifiers have negative points: their cost.
+    public static bool IsFree(PersonalPerk perk) => noPointCosts.Value && perk.Points < 0;
+
+    public static int Balance(List<PersonalPerk> selected)
+    {
+        var balance = extraPoints.Value;
+        for (var i = 0; i < selected.Count; i++)
+        {
+            balance += IsFree(selected[i]) ? 0 : selected[i].Points;
+        }
+
+        return balance;
+    }
+}
+
+/// The screen works out the balance, shows it, and allows continuing when it is not negative.
+/// This repeats those three steps with the player's settings applied.
+[HarmonyPatch]
+public static class PointBalancePatch
+{
+    public static MethodBase TargetMethod() =>
+        AccessTools.DeclaredMethod(
+            typeof(SeasonalPersonalPerksState),
+            nameof(SeasonalPersonalPerksState.RecalculatePoints)
+        );
+
+    public static void Postfix(SeasonalPersonalPerksState __instance)
+    {
+        if (!PointRules.ChangesBalance)
+        {
+            return;
+        }
+
+        var balance = PointRules.Balance(__instance._selectedPerks);
+        __instance._pointsBalance = balance;
+        __instance._points.text = balance > 0 ? $"+{balance}" : balance.ToString();
+        __instance._points.color =
+            balance >= 0 ? SeasonalPersonalPerksState.GoodColor : SeasonalPersonalPerksState.BadColor;
+        __instance.StateReady = balance >= 0;
+    }
+}
+
+[HarmonyPatch]
+public static class PointLabelPatch
+{
+    public static MethodBase TargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(SeasonalPersonalPerkView), nameof(SeasonalPersonalPerkView.ShowPerk));
+
+    public static void Postfix(SeasonalPersonalPerkView __instance, PersonalPerk perk)
+    {
+        if (PointRules.IsFree(perk))
+        {
+            __instance._points.text = "0";
+        }
     }
 }

@@ -1,6 +1,6 @@
 # Seasonal Modifiers for PvE
 
-Brings the seasonal character modifiers to normal PvE characters. When you create a PvE character, the game's own modifier picker appears, and your picks apply to that character. There is no config file.
+Brings the seasonal character modifiers to normal PvE characters. When you create a PvE character, the game's own modifier picker appears, and your picks apply to that character.
 
 ## What it does
 
@@ -42,6 +42,17 @@ You should then have:
 ## Use
 
 Create a new PvE character. Choose your modifiers when the picker appears, and turn common modifiers on or off on their page. Existing characters cannot add modifiers: you need a new character or a prestige.
+
+## Options
+
+Both are off by default. Change them in `BepInEx/config/com.haywirehayley.seasonalmodifierspve.cfg`, which appears after the first start, or in game with the BepInEx Configuration Manager if you have it.
+
+| Setting | What it does |
+|---|---|
+| `NoPointCosts` | `true` makes every positive modifier free |
+| `ExtraPoints` | Extra points to start with, from 0 to 200 |
+
+Modifiers that exclude each other still do.
 
 ## Uninstall
 

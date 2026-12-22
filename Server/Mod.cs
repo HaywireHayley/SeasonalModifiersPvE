@@ -27,7 +27,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "SeasonalModifiersPvE";
     public string Author { get; init; } = "HaywireHayley";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("0.6.0");
+    public SemanticVersioning.Version Version { get; init; } = new("0.7.0");
     public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- New option `NoPointCosts`: positive modifiers are free.
+- New option `ExtraPoints`: start with extra modifier points.
+
 ## 0.6.0
 
 First public release, for SPT 5.0.
